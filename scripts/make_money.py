@@ -35,21 +35,21 @@ from ep_prospect import decision
 from ep_prospect import distributions as dist
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder from sys.path
-from common import ROOT, args, canonical, marts, write_notes  # noqa: E402
+from common import ROOT, args, read, write_notes  # noqa: E402
 
 PRICES = [40, 50, 60, 70, 80]
 BBL_PER_SM3 = 6.29
 
 
 def volve(ep: Path, out: Path) -> dict:
-    inv = pd.read_parquet(marts(ep) / "field_investment_real.parquet")
+    inv = read("marts.field_investment_real")
     inv = inv[inv.field_name.str.upper() == "VOLVE"][["year", "investment_mnok", "investment_usd_mn_real"]]
-    prod = pd.read_parquet(canonical(ep) / "production_monthly.parquet")
+    prod = read("canonical.production_monthly")
     prod = prod[prod.entity_name.astype(str).str.upper() == "VOLVE"].groupby("year")[["oil_sm3", "oe_sm3"]].sum().reset_index()
     t = inv.merge(prod, on="year", how="outer").sort_values("year").fillna(0.0)
     t = t[(t.investment_mnok != 0) | (t.oe_sm3 != 0)]
     t.round(2).to_csv(out / "volve_money.csv", index=False)
-    fe = pd.read_parquet(marts(ep) / "field_economics.parquet")
+    fe = read("marts.field_economics")
     v = fe[fe.field_name.str.upper() == "VOLVE"].iloc[0]
     return {"capex_mnok_nominal": float(inv.investment_mnok.sum()), "capex_usd_mn_real": float(inv.investment_usd_mn_real.sum()),
             "first_capex_year": int(v.first_capex_year), "first_production_year": int(v.first_production_year), "last_production_year": int(v.last_production_year),
@@ -60,7 +60,7 @@ def volve(ep: Path, out: Path) -> dict:
 
 def npv_lines(ep: Path) -> pd.DataFrame:
     """NPV = a + b x volume at each flat price, over the subsea tie-back fields; volume in Mn Sm3 o.e."""
-    fe = pd.read_parquet(marts(ep) / "field_economics.parquet")
+    fe = read("marts.field_economics")
     fe = fe[(fe.concept_group == "Subsea tie-back") & fe.excluded_reason.isna()].dropna(subset=["ultimate_mmboe"])
     vol = fe.ultimate_mmboe / BBL_PER_SM3
     rows = []
@@ -79,11 +79,11 @@ def main() -> None:
 
     lines = npv_lines(a.ep)
     notes["npv_lines"] = lines.round(4).to_dict("records")
-    wh = pd.read_parquet(canonical(a.ep) / "well_header.parquet")
+    wh = read("canonical.well_header")
     wc = wh[(wh.main_area == "NORTH SEA") & (wh.purpose == "WILDCAT") & (wh.wellbore_kind == "initial")].assign(yr=lambda d: pd.to_datetime(d.entry_date).dt.year)
     since = wc[wc.yr >= 2000]
     pg_tech = float(since.is_discovery_wellbore.astype(float).mean())
-    disc = pd.read_parquet(canonical(a.ep) / "discovery.parquet")
+    disc = read("canonical.discovery")
     developed = disc[disc.field_id.notna() | disc.activity_status.isin(["Producing", "Shut down", "Approved for production"])].discovery_id
     w0, w1 = P["commercial_window"]
     old = wc[wc.yr.between(w0, w1)]
@@ -96,7 +96,7 @@ def main() -> None:
                           "drilling_days_median": days, "drilling_days_n": int(wc[wc.yr >= 2015].drilling_days.notna().sum()), "dry_hole_usd_mn": dry}
 
     # price spread from the record, volume from the cascade
-    macro = pd.read_parquet(canonical(a.ep) / "econ_macro_annual.parquet")
+    macro = read("canonical.econ_macro_annual")
     y0, y1 = P["price_years"]
     brent = macro[macro.year.between(y0, y1)].brent_usd_bbl_real.dropna()
     pr = {"kind": "lognormal", "p90": float(brent.quantile(0.1)), "p50": float(brent.quantile(0.5)), "p10": float(brent.quantile(0.9)),

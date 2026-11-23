@@ -37,3 +37,6 @@ Idiom is Adam McCarthy's private repo (`github.com/AdmcCarthy/core-idiom`; `gh r
 does a job, `DATASETS.md` gives every dataset's terms, attribution line and status. Read the relevant one before choosing a repo or
 using data, and update it when you learn something new. Never copy anything from its `personal/` or `working/` folders into this repo
 or quote it in public output; if the folder is not available, say so and carry on with this file.
+
+## Data access
+- The extracts read the engine through ports (`kit-data-contract`, read by `kit-data-access`): `common.read("marts.x")` and `common.has(...)`. The scripts put the two sibling libraries on `sys.path` because they run in the engine's interpreter in isolated mode. Which ports they read: `kit-data-contract/wiring/ds-pinpoints-and-echoes.toml`.

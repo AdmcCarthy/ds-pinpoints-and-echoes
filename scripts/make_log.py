@@ -14,10 +14,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder from sys.path
-from common import HUGIN_TVDSS, LAS_MEMBER, WELL, args, marts, well_log, write_notes  # noqa: E402
+from common import HUGIN_TVDSS, LAS_MEMBER, WELL, args, read, well_log, write_notes  # noqa: E402
 
 COLUMNS = {"DEPTH": "md_m", "GR": "gr_api", "RHOB": "rhob_g_cm3", "NPHI": "nphi_v_v", "RT": "rt_ohm_m", "DT": "dt_us_ft"}
 
@@ -31,10 +30,10 @@ def main() -> None:
                      "hugin_tvdss": list(HUGIN_TVDSS), "hugin_thickness_m": round(HUGIN_TVDSS[1] - HUGIN_TVDSS[0], 1),
                      "coverage": {c: float(log[c].notna().mean()) for c in ["GR", "RHOB", "NPHI", "RT", "DT"]}}}
 
-    pairs = pd.read_parquet(marts(a.ep) / "well_core_vs_log.parquet")
+    pairs = read("marts.well_core_vs_log")
     keep = ["well_name", "depth_shifted_md_m", "phi_core", "phi_log", "k_core_md", "k_log_md", "k_log_at_floor"]
     pairs[keep].round({"depth_shifted_md_m": 2, "phi_core": 4, "phi_log": 4, "k_core_md": 3, "k_log_md": 3}).to_csv(a.out / "core_log_pairs.csv", index=False)
-    summ = pd.read_parquet(marts(a.ep) / "well_core_vs_log_summary.parquet")
+    summ = read("marts.well_core_vs_log_summary")
     notes["core_vs_log"] = summ.to_dict("records")
     write_notes(a.out, "log", notes)
 

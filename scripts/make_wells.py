@@ -22,7 +22,7 @@ import pandas as pd
 from scipy.spatial import ConvexHull, cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder from sys.path
-from common import args, canonical, marts, write_notes  # noqa: E402
+from common import args, marts, read, write_notes  # noqa: E402
 
 R_EARTH_KM = 6371.0088
 EXCLUDE_PURPOSE = {"SOIL DRILLING", "SHALLOW GAS", "SCIENTIFIC"}
@@ -37,7 +37,7 @@ def xy_km(lat, lon, lat0):
 
 
 def wells(ep: Path) -> pd.DataFrame:
-    w = pd.read_parquet(canonical(ep) / "well_header.parquet")
+    w = read("canonical.well_header")
     w = w[(w.main_area == "NORTH SEA") & w.lat_etrs89.notna()]
     w = w[w.well_type.isin(["DEVELOPMENT", "EXPLORATION"]) & ~w.purpose.isin(EXCLUDE_PURPOSE)]
     return pd.DataFrame({
@@ -56,7 +56,7 @@ def geometry(w: pd.DataFrame, ep: Path) -> pd.DataFrame:
     first = w[(w.type == "exploration") & (w.kind == "initial")]
     pe = np.unique(np.round(xy_km(first.lat.to_numpy(), first.lon.to_numpy(), w.lat.mean()), 1), axis=0)  # one point per 100 m site
     nn = cKDTree(pe).query(pe, k=2)[0][:, 1]
-    bits = pd.read_parquet(marts(ep) / "bit_size_interval.parquet")
+    bits = read("marts.bit_size_interval")
     hole = bits[(bits.hole_state == "open_hole") & (bits.bottom_md_m >= 3000)].bit_size_mm  # Volve runs at reservoir depth
     rows = [
         ("reservoir_hole_mm", float(hole.median()), "mm", f"Volve open-hole runs reaching 3,000 m MD or deeper, {len(hole)} runs"),
@@ -72,10 +72,10 @@ def geometry(w: pd.DataFrame, ep: Path) -> pd.DataFrame:
 
 def chain(ep: Path) -> pd.DataFrame:
     """The Volve error links, each in metres at the target, plus the horizontal one."""
-    m = marts(ep)
-    s = pd.read_parquet(m / "well_survey_check.parquet")
-    h = pd.read_parquet(m / "seis_horizon_well_summary.parquet")
-    k = pd.read_parquet(m / "well_timedepth_pick_summary.parquet").dropna(subset=["residual_abs_max_ms"])
+    marts(ep)
+    s = read("marts.well_survey_check")
+    h = read("marts.seis_horizon_well_summary")
+    k = read("marts.well_timedepth_pick_summary").dropna(subset=["residual_abs_max_ms"])
     ms_to_m = V_AVG_M_S / 2 / 1000
     d = h[(h.domain == "DEPTH") & h.surface_name.str.contains("Hugin")]
     rows = [

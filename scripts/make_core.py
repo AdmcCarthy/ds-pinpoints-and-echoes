@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder from sys.path
-from common import args, canonical, marts, write_notes  # noqa: E402
+from common import args, canonical, marts, read, write_notes  # noqa: E402
 
 INCH = 0.0254
 R35_LEVEL = 0.35
@@ -46,13 +46,13 @@ def r35(curve: pd.DataFrame) -> float:
 
 def main() -> None:
     a = args()
-    m, c = marts(a.ep), canonical(a.ep)
+    _m, _c = marts(a.ep), canonical(a.ep)
     notes = {}
 
     # ---- mercury injection
-    mi = pd.read_parquet(m / "well_core_mercury_injection.parquet")
+    mi = read("marts.well_core_mercury_injection")
     mi = mi[~mi.flag_radius.astype(bool)]
-    plugs = pd.read_parquet(m / "well_core_plug.parquet")
+    plugs = read("marts.well_core_plug")
     p19a = plugs[plugs.well_name == "15/9-19 A"]
     samples = []
     for depth, g in mi.groupby("depth_m"):
@@ -111,8 +111,8 @@ def main() -> None:
                             "pages": {"horizontal_1in": 12, "vertical_1_5in": 9}, "length_assumption": "length equals diameter"}
 
     # ---- every metre of core Sodir lists for the Norwegian North Sea
-    wc = pd.read_parquet(c / "well_core.parquet")
-    wh = pd.read_parquet(c / "well_header.parquet")[["wellbore_id", "main_area"]]
+    wc = read("canonical.well_core")
+    wh = read("canonical.well_header")[["wellbore_id", "main_area"]]
     wc = wc.merge(wh, on="wellbore_id", how="left")
     ns = wc[wc.main_area == "NORTH SEA"]
     length = (ns.base_md_m - ns.top_md_m).clip(lower=0)

@@ -25,7 +25,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder from sys.path
-from common import args, marts, write_notes  # noqa: E402
+from common import args, read, write_notes  # noqa: E402
 
 PAIRS = {
     "Ty Fm top": ("Ty_Fm_Top+ST0202R08_PS_PSDM_FULL_PP+STAT+TIME.dat", "Ty_Fm_Top+ST10010_Full+STAT+TIME.dat"),
@@ -46,7 +46,7 @@ def versions(ep: Path, zpath: Path, out: Path) -> dict:
     z = zipfile.ZipFile(zpath)
     names = {n.split("/")[-1]: n for n in z.namelist()}
     load = lambda fn: parse_horizons(z.read(names[fn]).decode("latin-1"))[0][0]  # noqa: E731
-    wc = pd.read_parquet(marts(ep) / "seis_horizon_well_check.parquet")
+    wc = read("marts.seis_horizon_well_check")
     tree = cKDTree(wc[["easting", "northing"]].dropna().drop_duplicates().to_numpy())
     rows, cache = [], {}
     for surf, (fa, fb) in PAIRS.items():

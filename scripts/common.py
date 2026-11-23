@@ -10,10 +10,37 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "story" / "data"
+
+# The scripts run in the engine's interpreter in isolated mode, which ignores PYTHONPATH: the two sibling libraries
+# that read the engine through ports are pure Python and are put on the path here.
+for _sibling in ("kit-data-access", "kit-data-contract"):
+    _src = ROOT.parent / _sibling / "src"
+    if _src.exists() and str(_src) not in sys.path:
+        sys.path.insert(0, str(_src))
+
+_resolver = None
+
+
+def use(ep: Path) -> None:
+    """Name the engine checkout the ports are read from (the `--ep` argument)."""
+    global _resolver
+    from kit_data_access import open_resolver
+
+    _resolver = open_resolver(engine_root=ep)
+
+
+def read(name: str, columns: list[str] | None = None):
+    """A port of the data engine: the declared columns only, checked against the declared types."""
+    return _resolver.read(name, columns)
+
+
+def has(name: str) -> bool:
+    return _resolver.has(name)
 
 
 def args(*extra: tuple[str, dict]) -> argparse.Namespace:
@@ -25,6 +52,7 @@ def args(*extra: tuple[str, dict]) -> argparse.Namespace:
         ap.add_argument(flag, **kw)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
+    use(a.ep)
     return a
 
 

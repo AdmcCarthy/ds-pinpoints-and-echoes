@@ -21,18 +21,18 @@ import pandas as pd
 from ep_prospect import distributions as dist
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder from sys.path
-from common import args, canonical, write_notes  # noqa: E402
+from common import args, canonical, read, write_notes  # noqa: E402
 
 
 def main() -> None:
     a = args()
-    c = canonical(a.ep)
-    rs = pd.read_parquet(c / "reserves_snapshot.parquet")
+    canonical(a.ep)
+    rs = read("canonical.reserves_snapshot")
     rs = rs[(rs.entity_type == "field") & (rs.rc_group == "RC_ALL")]
     volve = rs[rs.entity_name.str.upper() == "VOLVE"].sort_values("snapshot_year")
     volve[["snapshot_year", "recoverable_oe_sm3", "recoverable_oil_sm3", "remaining_oe_sm3"]].to_csv(a.out / "volve_reserves.csv", index=False)
 
-    fm = pd.read_parquet(c / "field_master.parquet")
+    fm = read("canonical.field_master")
     pdo = fm.dropna(subset=["pdo_approved_date"]).assign(pdo_year=lambda d: pd.to_datetime(d.pdo_approved_date).dt.year)
     pdo = pdo.assign(key=pdo.field_name.str.upper())[["key", "pdo_year"]].drop_duplicates("key")
     r = rs.assign(key=rs.entity_name.str.upper()).merge(pdo, on="key", how="inner")
@@ -45,7 +45,7 @@ def main() -> None:
     rev = rev.reset_index().rename(columns={"key": "field"}).sort_values("ratio")
     rev.round({"ratio": 3}).to_csv(a.out / "revisions.csv", index=False)
 
-    prod = pd.read_parquet(c / "production_monthly.parquet")
+    prod = read("canonical.production_monthly")
     oil = float(prod[prod.entity_name.astype(str).str.upper() == "VOLVE"].oil_sm3.sum()) / 1e6
     cas = pd.read_csv(a.out / "cascade.csv").set_index("key").loc["correlated"]
     d, _ = dist.fit("lognormal", cas.p90, cas.p50, cas.p10)
