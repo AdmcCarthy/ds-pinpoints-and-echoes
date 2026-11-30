@@ -32,7 +32,7 @@ in isolated mode. Stated assumptions for the compounding and money sections are 
 ```powershell
 ..\ep-geoscience-analytics\.venv\Scripts\python.exe -I scripts\make_all.py # all extracts into story/data/
 # story/data/header.json is the synthetic header band, made once by the author's seismic-art tool and kept as it is
-uv run --project ..\core-subscout subscout build story --out _site
+uv run --project ..\core-subscout python -m subscout build story --out _site
 uv run --project ..\core-subscout pytest tests                                   # every quoted number against the extracts
 uv run --project ..\core-subscout python ..\core-subscout\scripts\readability.py _site   # five viewports
 ```
