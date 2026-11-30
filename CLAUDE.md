@@ -8,7 +8,7 @@ A SubScout story about scale and compounding uncertainty, from the pore throat t
 remake merged to main and published (2026-11-18; needs SubScout v0.16.0 or later)**; the first story is the local tag
 `v1-final`. Volve is the worked case, not the subject. Owner: Adam McCarthy, petroleum geoscience domain expert. Plan in
 `docs/plan.md`, outline and rulings in `docs/outline.md`; `story/story.py` computes every number from the extracts in
-`story/data/`, written by `scripts/make_all.ps1`; `tests/test_numbers.py` checks them.
+`story/data/`, written by `scripts/make_all.py`; `tests/test_numbers.py` checks them.
 
 - Figures share `story/figures/_common.js`: the scale ladder strip, sizing, labels with a halo, hover. A figure whose
   source or confidence differs from another's is its own chart block, never a `use:` step (SubScout keeps a figure's

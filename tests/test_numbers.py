@@ -3,7 +3,7 @@
 The story is built once with SubScout; each test recomputes a metric independently from story/data/ and compares it with
 the value in the build's numbers ledger. Run from the repo root with the SubScout environment:
 
-    uv run --project ../core-subscout pytest tests
+    uv run --project ../core-subscout python -m pytest tests
 """
 
 import json

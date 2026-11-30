@@ -1,6 +1,6 @@
 """Metrics and derived datasets for Pinpoints and Echoes.
 
-Inputs are the small extracts in story/data/, written by scripts/make_*.py (scripts/make_all.ps1 runs them in order). Every
+Inputs are the small extracts in story/data/, written by scripts/make_*.py (scripts/make_all.py runs them in order). Every
 number in the prose comes from here, with its method, source and confidence.
 """
 

@@ -26,11 +26,11 @@ Every claim carries one of three words: **Observed**, **Derived** or **Interpret
 ## Build
 
 Extracts are written from local data that is never committed: the Parquet mid-layer of a private data engine, the Volve archive
-(`C:\appl\Volve`) and `kit-surfaces`. One script per section; `scripts/make_all.ps1` runs them in order with the ep interpreter
+(`C:\appl\Volve`) and `kit-surfaces`. One script per section; `scripts/make_all.py` runs them in order with the ep interpreter
 in isolated mode. Stated assumptions for the compounding and money sections are in [`data/assumptions.yaml`](data/assumptions.yaml).
 
 ```powershell
-.\scripts\make_all.ps1                     # all extracts into story/data/
+..\ep-geoscience-analytics\.venv\Scripts\python.exe -I scripts\make_all.py # all extracts into story/data/
 # story/data/header.json is the synthetic header band, made once by the author's seismic-art tool and kept as it is
 uv run --project ..\core-subscout subscout build story --out _site
 uv run --project ..\core-subscout pytest tests                                   # every quoted number against the extracts
